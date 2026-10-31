@@ -45,6 +45,11 @@ def models_cfg() -> dict[str, Any]:
     return _load_yaml("configs/models.yaml")
 
 
+@lru_cache(maxsize=None)
+def gates_cfg() -> dict[str, Any]:
+    return _load_yaml("configs/gates.yaml")
+
+
 def data_dir() -> Path:
     return REPO_ROOT / "data"
 

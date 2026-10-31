@@ -253,3 +253,34 @@ def test_wilson_zero_n():
 def test_wilson_all_success():
     lo, hi = wilson_interval(100, 100)
     assert hi <= 1.0 and lo > 0.9
+
+
+# ── Test: mcnemar_exact ────────────────────────────────────────────
+
+def test_mcnemar_extreme_imbalance():
+    """10 vs 0 discordant: strong evidence of difference → small p."""
+    from rg.stats import mcnemar_exact
+    p = mcnemar_exact(10, 0)
+    assert p < 0.005
+
+
+def test_mcnemar_balanced():
+    """5 vs 5 discordant: no evidence → p ~ 1."""
+    from rg.stats import mcnemar_exact
+    p = mcnemar_exact(5, 5)
+    assert p > 0.9
+
+
+def test_mcnemar_zero_discordant():
+    """No discordant cases → p = 1."""
+    from rg.stats import mcnemar_exact
+    p = mcnemar_exact(0, 0)
+    assert p == 1.0
+
+
+def test_mcnemar_hand_example():
+    """b=15, c=5: chi^2 ≈ 5, p ≈ 0.02 (exact binomial may differ slightly)."""
+    from rg.stats import mcnemar_exact
+    p = mcnemar_exact(15, 5)
+    assert p < 0.05
+

@@ -170,3 +170,32 @@ class TestNoAnswerLeak:
                             f"Answer-key field '{forbidden_key}' found in "
                             f"{jsonl_file.name} line {lineno}"
                         )
+
+    # ── Part 4 extensions ─────────────────────────────────────────
+
+    def test_gates_does_not_import_scoring(self):
+        filepath = SRC_RG / "gates.py"
+        if not filepath.exists():
+            pytest.skip("gates.py not yet created")
+        imports = _get_imports(filepath)
+        assert not any("scoring" in i for i in imports), \
+            "gates.py must never import scoring.py"
+
+    def test_gate_input_has_no_truth_fields(self):
+        """GateInput dataclass must not have root_service, fault, or victims fields."""
+        import ast
+        filepath = SRC_RG / "gates.py"
+        if not filepath.exists():
+            pytest.skip("gates.py not yet created")
+        src = filepath.read_text(encoding="utf-8")
+        forbidden = {"root_service", "fault", "victims", "correct_actions"}
+        # Check field names in GateInput class definition
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and node.name == "GateInput":
+                for item in ast.walk(node):
+                    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                        fname = item.target.id
+                        assert fname not in forbidden, \
+                            f"GateInput has forbidden field: {fname}"
+

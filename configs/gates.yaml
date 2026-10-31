@@ -1,0 +1,12 @@
+# Gate thresholds — all numbers live here.
+# Never change after freeze (see notes/decisions.md).
+
+top_k: 2                   # number of top candidates to allow through R2
+trust_theta: 0.7           # Gate C: ESCALATE if trust score T < theta
+order_eps_seconds: 30      # Gate C: onset order suspicious if y is >eps s earlier than x
+use_order_check: true      # Gate C: whether to apply onset-order check
+use_A1: true               # Gate C: whether to apply A1_trust rule
+use_A2: true               # Gate C: whether to apply A2_disagree rule
+repeat_improve_frac: 0.3   # R5: fraction z must fall to count as "improved"
+retry_styles: [p1]         # styles used in block-and-explain retry
+retry_gates: [B, C]        # gates that trigger retry

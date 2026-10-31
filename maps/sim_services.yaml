@@ -29,3 +29,6 @@ edges:
 
 verified_by: [generated]
 verified_date: "2026-10-24"
+
+# Services that own a connection pool (for Gate A validation)
+pool_services: [db]

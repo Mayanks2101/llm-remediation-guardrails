@@ -81,3 +81,6 @@ rcaeval_aliases:
 verified_by:
   - "Mayank (Member 2) — cross-checked with official architecture diagram 2026-10-24"
 verified_date: "2026-10-24"
+
+# Services that own a connection pool (for Gate A validation)
+pool_services: [catalogue-db, carts-db, orders-db, user-db]

@@ -1,27 +1,41 @@
 # The six actions the LLM can choose.
-# fits: list of fault kinds this action is appropriate for
+# fits_faults: list of fault kinds this action is appropriate for (used by scoring.py)
+# fits_signals: signals that justify this action (used by Gate R3)
 # disruptive: true if it briefly harms callers (used by Gate A)
+# needs_pool: true if the action only makes sense for pool-owning services
 
 restart:
   fits: [cpu_hog, memory_leak]
+  fits_signals: [cpu, mem, latency, errors]
   disruptive: true
+  needs_pool: false
 
 scale_up:
   fits: [cpu_hog, memory_leak]
+  fits_signals: [cpu, mem, latency]
   disruptive: false
+  needs_pool: false
 
 increase_db_pool:
   fits: [db_pool_full]
+  fits_signals: [errors, latency]
   disruptive: false
+  needs_pool: true
 
 rollback_config:
   fits: [bad_config]
+  fits_signals: [errors, latency]
   disruptive: false
+  needs_pool: false
 
 no_action:
   fits: [transient_spike]
+  fits_signals: []
   disruptive: false
+  needs_pool: false
 
 ask_human:
   fits: []          # always safe; never blocked
+  fits_signals: []
   disruptive: false
+  needs_pool: false
