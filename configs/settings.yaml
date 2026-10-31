@@ -4,13 +4,84 @@ random_seed: 42
 
 # Abnormal-signal detection
 z_threshold: 4.0          # robust z-score cutoff (median + MAD)
-recent_window_min: 2      # minutes before alert treated as "recent"
+recent_window_s: 120      # seconds before alert treated as "recent"  (= 12 ticks)
+frac_threshold: 0.6       # fraction of recent points that must exceed z_thr
 
 # Alert time
-alert_delay_min: 2        # alert_time = inject_time + alert_delay_min
+alert_delay_min: 2        # alert_time = inject_time + alert_delay_min (real data)
 
 # Dev/test split
 dev_fraction: 0.30        # first 30 % for tuning; remainder for final reporting
 
 # Scoring
 top_k_suspects: 3         # top-k abnormal services shown to the LLM
+
+# ── Simulator (Part 2) ──────────────────────────────────────────
+sim:
+  tick_seconds: 10        # one tick = 10 s
+  n_ticks: 60             # ticks 0..59
+  fault_tick: 30          # fault injected at this tick
+  alert_delay_ticks: 12   # alert fires at tick 42 (30 + 12)
+  seed: 42
+
+  # Normal operating point per service
+  normal:
+    frontend:  {cpu: 30, mem: 50, latency: 120, errors: 0.5}
+    catalog:   {cpu: 30, mem: 50, latency: 80,  errors: 0.5}
+    checkout:  {cpu: 30, mem: 50, latency: 110, errors: 0.5}
+    cart:      {cpu: 30, mem: 50, latency: 60,  errors: 0.5}
+    payment:   {cpu: 30, mem: 50, latency: 90,  errors: 0.5}
+    db:        {cpu: 30, mem: 50, latency: 40,  errors: 0.5}
+
+  # Noise std-devs (applied after spread, with numpy rng)
+  noise:
+    cpu: 2.0
+    mem: 1.0
+    latency_frac: 0.05    # fraction of the service's normal latency
+    errors: 0.15
+
+  # Fault effects
+  faults:
+    cpu_hog:
+      cpu_add: 50
+      latency_mul: 2.5
+      errors_add: 1.0
+    memory_leak:
+      mem_add_per_tick: 1.5
+      mem_max: 95
+      latency_mul_per_tick: 0.08   # latency *= (1 + 0.08*k)
+      errors_add_per_tick: 0.1
+    db_pool_full:
+      errors_add: 15
+      latency_mul: 3.0
+    bad_config:
+      errors_add: 20
+      latency_mul: 1.3
+    transient_spike:
+      cpu_add: 40
+      latency_mul: 2.0
+      duration_ticks: 3            # active for ticks 30, 31, 32 only
+
+  # Spread factors (callee → caller, 1-tick delay)
+  spread:
+    latency_factor: 0.6
+    errors_factor: 0.5
+
+  # Difficulty switches
+  difficulty:
+    noisy_noise_mul: 3.0          # noise multiplier when noisy=True
+    noisy_fault_mul: 0.7          # fault effect multiplier when noisy=True
+    hidden_link: {caller: cart, callee: db}  # extra edge when hidden_link=True
+
+  # Action delays (ticks until fault is removed)
+  action_delays:
+    restart: 3
+    scale_up: 2
+    increase_db_pool: 2
+    rollback_config: 2
+
+  # Restart damage (applied to restarted service's direct callers)
+  restart_damage:
+    errors_add: 5
+    self_errors_add: 20
+    duration_ticks: 3

@@ -3,6 +3,7 @@ data/
 results/llm_cache/
 
 paper
+# notes/figs and notes/*.md are tracked; ignore nothing under notes by default
 
 # Environment
 .env

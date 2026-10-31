@@ -117,6 +117,46 @@ def upstream_of(service: str, G: nx.DiGraph) -> set[str]:
     return set(nx.ancestors(G, service))
 
 
+def frontier(
+    graph: nx.DiGraph,
+    abnormal: dict,
+) -> list[str]:
+    """
+    Part 2: Keep abnormal services that have NO abnormal direct callee.
+    Sort by earliest onset_time first, then by largest max_z (descending).
+
+    Parameters
+    ----------
+    graph    : nx.DiGraph (caller → callee)
+    abnormal : dict returned by find_abnormal()
+               {service: {"onset_time": float, "max_z": float, ...}}
+
+    Returns
+    -------
+    Sorted list of service names. First element is the top-1 guess.
+    Empty list if abnormal is empty.
+    """
+    abnormal_set = set(abnormal.keys())
+    candidates = []
+
+    for svc in abnormal_set:
+        # Direct callees of svc
+        direct_callees = set(graph.successors(svc))
+        # If none of the direct callees are abnormal → svc is on the frontier
+        if not (direct_callees & abnormal_set):
+            candidates.append(svc)
+
+    if not candidates:
+        # Fallback: return all abnormal (map may be incomplete)
+        candidates = list(abnormal_set)
+
+    # Sort: earliest onset first; break ties by largest z (descending)
+    candidates.sort(
+        key=lambda s: (abnormal[s]["onset_time"], -abnormal[s]["max_z"])
+    )
+    return candidates
+
+
 def find_root_candidates(abnormal_services: list[str], G: nx.DiGraph) -> list[str]:
     """
     Gate B heuristic: the root cause is the abnormal service with no
