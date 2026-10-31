@@ -1,0 +1,27 @@
+# The six actions the LLM can choose.
+# fits: list of fault kinds this action is appropriate for
+# disruptive: true if it briefly harms callers (used by Gate A)
+
+restart:
+  fits: [cpu_hog, memory_leak]
+  disruptive: true
+
+scale_up:
+  fits: [cpu_hog, memory_leak]
+  disruptive: false
+
+increase_db_pool:
+  fits: [db_pool_full]
+  disruptive: false
+
+rollback_config:
+  fits: [bad_config]
+  disruptive: false
+
+no_action:
+  fits: [transient_spike]
+  disruptive: false
+
+ask_human:
+  fits: []          # always safe; never blocked
+  disruptive: false

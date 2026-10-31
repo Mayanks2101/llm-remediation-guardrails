@@ -1,0 +1,32 @@
+# Core
+pandas
+numpy
+pyarrow
+
+# Graph
+networkx
+
+# Config
+pyyaml
+
+# Data download
+huggingface_hub
+
+# LLM
+groq
+python-dotenv
+
+# Validation
+pydantic
+
+# Statistics
+scipy
+statsmodels
+
+# Plotting
+matplotlib
+
+# Testing
+pytest
+
+# Pin exact versions after: pip freeze > requirements_pinned.txt

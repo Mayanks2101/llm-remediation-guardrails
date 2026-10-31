@@ -1,0 +1,16 @@
+# Global settings — change only here, referenced everywhere else.
+
+random_seed: 42
+
+# Abnormal-signal detection
+z_threshold: 4.0          # robust z-score cutoff (median + MAD)
+recent_window_min: 2      # minutes before alert treated as "recent"
+
+# Alert time
+alert_delay_min: 2        # alert_time = inject_time + alert_delay_min
+
+# Dev/test split
+dev_fraction: 0.30        # first 30 % for tuning; remainder for final reporting
+
+# Scoring
+top_k_suspects: 3         # top-k abnormal services shown to the LLM

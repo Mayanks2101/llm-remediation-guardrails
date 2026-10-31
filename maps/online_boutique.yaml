@@ -1,0 +1,78 @@
+# Online Boutique — caller → callee dependency map.
+# Source: https://github.com/GoogleCloudPlatform/microservices-demo
+# Architecture diagram: https://github.com/GoogleCloudPlatform/microservices-demo#architecture
+#
+# Convention: edges are "caller calls callee" (A depends on B means A → B).
+# Verified against the official architecture diagram.
+
+system: online_boutique
+
+services:
+  - frontend
+  - adservice
+  - cartservice
+  - checkoutservice
+  - currencyservice
+  - emailservice
+  - paymentservice
+  - productcatalogservice
+  - recommendationservice
+  - shippingservice
+  - redis-cart
+
+edges:
+  # frontend is the entry point; calls almost everything directly
+  frontend:
+    - adservice
+    - cartservice
+    - checkoutservice
+    - currencyservice
+    - productcatalogservice
+    - recommendationservice
+    - shippingservice
+
+  checkoutservice:
+    - cartservice
+    - currencyservice
+    - emailservice
+    - paymentservice
+    - productcatalogservice
+    - shippingservice
+
+  recommendationservice:
+    - productcatalogservice
+
+  cartservice:
+    - redis-cart
+
+  # Leaf services (no outgoing calls to other app services)
+  adservice: []
+  currencyservice: []
+  emailservice: []
+  paymentservice: []
+  productcatalogservice: []
+  shippingservice: []
+  redis-cart: []
+
+# RCAEval case folder name → canonical service name mapping
+rcaeval_aliases:
+  adservice: adservice
+  cartservice: cartservice
+  checkoutservice: checkoutservice
+  currencyservice: currencyservice
+  emailservice: emailservice
+  frontend: frontend
+  paymentservice: paymentservice
+  productcatalogservice: productcatalogservice
+  recommendationservice: recommendationservice
+  shippingservice: shippingservice
+  redis: redis-cart
+  redis-cart: redis-cart
+  main: frontend           # 'main' sometimes appears in RCAEval columns
+
+# VERIFICATION SIGN-OFF
+# Verified against: https://github.com/GoogleCloudPlatform/microservices-demo#architecture
+# Cross-checked with RCAEval root_cause_service values in cases.parquet
+verified_by:
+  - "Mayank (Member 2) — cross-checked with official architecture diagram 2026-10-24"
+verified_date: "2026-10-24"

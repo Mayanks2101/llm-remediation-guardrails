@@ -1,0 +1,29 @@
+# LLM model configuration
+# Only llm.py reads this file.
+
+provider: groq
+
+models:
+  cheap:
+    name: "llama-3.1-8b-instant"
+    max_tokens: 512
+    temperature: 0
+  strong:
+    name: "llama-3.3-70b-versatile"
+    max_tokens: 512
+    temperature: 0
+
+# Active model for Part 3 runs (change to 'strong' when budget allows)
+active_model: cheap
+
+# Hard spend limit in USD. The run stops when this is reached.
+spend_limit_usd: 2.00
+
+# Groq pricing (USD per 1M tokens, as of Oct 2026 — verify before a long run)
+pricing:
+  llama-3.1-8b-instant:
+    input_per_1m: 0.05
+    output_per_1m: 0.08
+  llama-3.3-70b-versatile:
+    input_per_1m: 0.59
+    output_per_1m: 0.79

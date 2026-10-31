@@ -1,0 +1,31 @@
+# Tiny simulator — caller → callee dependency map (Part 2).
+# Six services: frontend, catalog, checkout, cart, payment, db
+
+system: sim
+
+services:
+  - frontend
+  - catalog
+  - checkout
+  - cart
+  - payment
+  - db
+
+edges:
+  frontend:
+    - catalog
+    - checkout
+  checkout:
+    - cart
+    - payment
+  payment:
+    - db
+  catalog:
+    - db
+
+  # Leaf services
+  cart: []
+  db: []
+
+verified_by: [generated]
+verified_date: "2026-10-24"

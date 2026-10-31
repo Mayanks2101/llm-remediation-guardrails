@@ -1,0 +1,39 @@
+# Metric-name patterns -> signal type.
+# Each entry is a list of substrings (case-insensitive).
+# A column name matching ANY substring in a list belongs to that type.
+# Order matters: first match wins.
+
+cpu:
+  - cpu
+  - util
+
+memory:
+  - mem
+  - memory
+  - heap
+  - rss
+
+latency:
+  - latency        # catches _latency, _latency-50, _latency-90, _latency-99
+  - lat
+  - duration
+  - delay
+  - p50
+  - p90
+  - p99
+  - response_time
+  - rt
+
+errors:
+  - error          # catches _error, _error_rate, frontend-external_error
+  - err
+  - loss
+  - drop
+  - fail
+  - exception
+  - 5xx
+  - 4xx
+
+# Columns that belong to none of the above are ignored.
+# Note: RCAEval uses latency-50 / latency-90 in delay+loss fault cases;
+# the 'latency' pattern above catches those (substring match).

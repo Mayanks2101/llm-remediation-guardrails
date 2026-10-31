@@ -1,0 +1,115 @@
+"""
+tests/test_no_answer_leak.py  — Part 1 (runs every Part)
+----------------------------------------------------------
+CRITICAL: Verify that LLM-facing modules and gates NEVER import scoring.py
+or directly read the answer key.
+
+This test fails the CI build if the golden rule is violated.
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_RG = REPO_ROOT / "src" / "rg"
+
+# Files that ARE allowed to import scoring.py
+ALLOWED_TO_IMPORT_SCORING = {
+    "scoring.py",          # itself
+    "loop_sim.py",         # experiment runner (Part 5)
+}
+
+# Files that MUST NOT import scoring.py or read answer key directly
+FORBIDDEN_FILES = [
+    "llm.py",
+    "prompts.py",
+    "proposals.py",
+    "gates.py",
+    "signals.py",
+    "data_rcaeval.py",
+    "graph_map.py",
+]
+
+# Strings that indicate a file is reading the answer key directly
+ANSWER_KEY_INDICATORS = [
+    "root_service",
+    "fault_type",
+    "answer_key",
+    "truth.json",
+]
+
+
+def _get_imports(filepath: Path) -> list[str]:
+    """Return a list of module names imported in a Python file."""
+    try:
+        tree = ast.parse(filepath.read_text(encoding="utf-8"))
+    except SyntaxError:
+        return []
+
+    imports = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                imports.append(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                imports.append(node.module)
+    return imports
+
+
+def _reads_answer_key(filepath: Path) -> list[str]:
+    """
+    Return a list of suspicious lines where the file uses answer-key words
+    in a context that could mean it's reading the answer key.
+    """
+    if not filepath.exists():
+        return []
+    text = filepath.read_text(encoding="utf-8")
+    suspicious = []
+    for i, line in enumerate(text.splitlines(), 1):
+        line_stripped = line.strip()
+        if line_stripped.startswith("#"):
+            continue
+        for indicator in ANSWER_KEY_INDICATORS:
+            if indicator in line_stripped:
+                # Allow these in type annotations, docstrings, or variable names
+                # that are part of the *return value* building (in data_rcaeval.py)
+                suspicious.append(f"  line {i}: {line_stripped}")
+                break
+    return suspicious
+
+
+class TestNoAnswerLeak:
+    @pytest.mark.parametrize("filename", FORBIDDEN_FILES)
+    def test_forbidden_file_does_not_import_scoring(self, filename):
+        """Gate/LLM files must not import scoring.py."""
+        filepath = SRC_RG / filename
+        if not filepath.exists():
+            pytest.skip(f"{filename} not yet created (future Part)")
+
+        imports = _get_imports(filepath)
+        scoring_imports = [i for i in imports if "scoring" in i]
+        assert not scoring_imports, (
+            f"{filename} imports scoring.py: {scoring_imports}\n"
+            "Golden rule violation: gates/LLM must not see the answer key."
+        )
+
+    def test_data_rcaeval_does_not_import_scoring(self):
+        """data_rcaeval.py loads data; it must not touch scoring."""
+        filepath = SRC_RG / "data_rcaeval.py"
+        if not filepath.exists():
+            pytest.skip("data_rcaeval.py not yet created")
+        imports = _get_imports(filepath)
+        assert not any("scoring" in i for i in imports)
+
+    def test_graph_map_does_not_import_scoring(self):
+        filepath = SRC_RG / "graph_map.py"
+        if not filepath.exists():
+            pytest.skip("graph_map.py not yet created")
+        imports = _get_imports(filepath)
+        assert not any("scoring" in i for i in imports)

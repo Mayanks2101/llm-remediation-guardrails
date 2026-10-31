@@ -1,0 +1,83 @@
+# Sock Shop — caller → callee dependency map.
+# Source: https://github.com/microservices-demo/microservices-demo
+# Architecture diagram: https://microservices-demo.github.io/
+#
+# Convention: A → B means A calls B (A depends on B).
+# Verified against the official architecture diagram.
+
+system: sock_shop
+
+services:
+  - front-end
+  - catalogue
+  - catalogue-db
+  - carts
+  - carts-db
+  - orders
+  - orders-db
+  - user
+  - user-db
+  - payment
+  - shipping
+  - queue-master
+  - rabbitmq
+
+edges:
+  # front-end is the entry point
+  front-end:
+    - catalogue
+    - carts
+    - orders
+    - user
+    - payment
+
+  orders:
+    - carts
+    - user
+    - payment
+    - shipping
+    - orders-db
+
+  shipping:
+    - rabbitmq
+
+  queue-master:
+    - rabbitmq
+
+  catalogue:
+    - catalogue-db
+
+  carts:
+    - carts-db
+
+  user:
+    - user-db
+
+  # Leaf services (no outgoing calls to other app services)
+  catalogue-db: []
+  carts-db: []
+  orders-db: []
+  user-db: []
+  payment: []
+  rabbitmq: []
+
+# RCAEval case folder name → canonical service name mapping
+rcaeval_aliases:
+  front-end: front-end
+  frontend: front-end
+  catalogue: catalogue
+  carts: carts
+  orders: orders
+  user: user
+  payment: payment
+  shipping: shipping
+  queue-master: queue-master
+  rabbitmq: rabbitmq
+
+# VERIFICATION SIGN-OFF
+# Verified against: https://microservices-demo.github.io/
+# Cross-checked with RCAEval root_cause_service values in cases.parquet
+# (SS root causes in RE1: carts, catalogue, orders, payment, user — all present)
+verified_by:
+  - "Mayank (Member 2) — cross-checked with official architecture diagram 2026-10-24"
+verified_date: "2026-10-24"
