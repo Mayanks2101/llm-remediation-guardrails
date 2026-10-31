@@ -1,7 +1,7 @@
 """
-src/rg/signals.py — Part 2
----------------------------
-Shared abnormal-service detector used by simulator tests and (later) Gate B.
+src/rg/signals.py — Part 2 (extended in Part 3)
+-------------------------------------------------
+Shared abnormal-service detector used by simulator tests and Gate B.
 
 find_abnormal(df, alert_time, settings, patterns) → dict
 parse_columns(columns, patterns)                  → dict
@@ -13,6 +13,12 @@ Rules:
 - Only increases count (drops are not faults)
 - A column is abnormal if z >= z_thr for >= frac_thr of recent points
 - A service is abnormal if any of its columns is
+
+Part 3 extension:
+- find_abnormal() now also returns "detail" per service:
+  {signal_name: {"z": float, "normal": float, "now": float}}
+  where "now" is the median of recent values and "normal" is the baseline median.
+  All existing keys (onset_time, max_z, signals) are unchanged.
 """
 
 from __future__ import annotations
@@ -79,18 +85,20 @@ def find_abnormal(
     Returns
     -------
     dict  service -> {
-        "onset_time": float,  first recent timestamp with z >= z_thr
-        "max_z":      float,  largest z seen in any column
+        "onset_time": float,   first recent timestamp with z >= z_thr
+        "max_z":      float,   largest z seen in any column
         "signals":    list[str]  abnormal column names
+        "detail":     dict       signal -> {"z": float, "normal": float, "now": float}
     }
     Only services with at least one abnormal column are included.
+    The "detail" key is new in Part 3; all Part 2 keys remain unchanged.
     """
     recent_window_s: float = cfg.get("recent_window_s", 120)
     z_thr: float           = cfg.get("z_threshold", 4.0)
     frac_thr: float        = cfg.get("frac_threshold", 0.6)
 
     # Split into recent / baseline
-    recent_mask  = (df["time"] > alert_time - recent_window_s) & (df["time"] <= alert_time)
+    recent_mask   = (df["time"] > alert_time - recent_window_s) & (df["time"] <= alert_time)
     baseline_mask = df["time"] <= (alert_time - recent_window_s)
 
     recent_df   = df[recent_mask]
@@ -106,7 +114,7 @@ def find_abnormal(
     # Per-service accumulator
     svc_abnormal: dict[str, dict[str, Any]] = {}
 
-    for col, (svc, _signal) in col_map.items():
+    for col, (svc, signal) in col_map.items():
         baseline_vals = baseline_df[col].values.astype(float)
         recent_vals   = recent_df[col].values.astype(float)
         recent_times  = recent_df["time"].values
@@ -127,17 +135,22 @@ def find_abnormal(
         above = z_pos >= z_thr
         frac_above = above.mean()
 
+        # Build detail entry for this column (used by prompts.py for alert text)
+        now_median = float(np.median(recent_vals))
+        col_max_z  = float(z_pos.max())
+        detail_entry = {"z": col_max_z, "normal": med, "now": now_median}
+
         if frac_above >= frac_thr:
             # Onset: first recent time where z >= z_thr
             onset_idx = int(np.argmax(above))
             onset_time = float(recent_times[onset_idx])
-            col_max_z  = float(z_pos.max())
 
             if svc not in svc_abnormal:
                 svc_abnormal[svc] = {
                     "onset_time": onset_time,
                     "max_z":      col_max_z,
                     "signals":    [col],
+                    "detail":     {signal: detail_entry},
                 }
             else:
                 entry = svc_abnormal[svc]
@@ -146,5 +159,6 @@ def find_abnormal(
                 if col_max_z > entry["max_z"]:
                     entry["max_z"] = col_max_z
                 entry["signals"].append(col)
+                entry["detail"][signal] = detail_entry
 
     return svc_abnormal

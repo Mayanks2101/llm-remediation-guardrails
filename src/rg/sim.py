@@ -303,6 +303,27 @@ def write_incident(incident: Incident, folder: str | Path) -> None:
         json.dump(truth, fh, indent=2)
 
 
+def load_sim_observable(folder: str | Path) -> pd.DataFrame:
+    """
+    Part 3: Load only what the LLM / gates are allowed to see.
+
+    Reads telemetry.csv and cuts it at the alert time computed from
+    settings (fault_tick + alert_delay_ticks). Never reads truth.json.
+
+    Returns a DataFrame with rows up to and including alert_time.
+    """
+    from .config import settings as _settings
+
+    folder = Path(folder)
+    cfg = _settings()["sim"]
+    alert_tick = cfg["fault_tick"] + cfg["alert_delay_ticks"]
+    base_time  = 1_700_000_000
+    alert_time = base_time + cfg["tick_seconds"] * alert_tick
+
+    df = pd.read_csv(folder / "telemetry.csv")
+    return df[df["time"] <= alert_time].copy()
+
+
 # ── Private helpers ──────────────────────────────────────────────
 
 def _build_true_edges(hidden_link: bool, diff_cfg: dict) -> dict[str, list[str]]:

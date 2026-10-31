@@ -185,71 +185,93 @@ def find_root_candidates(abnormal_services: list[str], G: nx.DiGraph) -> list[st
 
 
 # ──────────────────────────────────────────────────────────────
-# Map damage (Part 5)
+# Map damage (Part 3 — pulled forward for p3 prompt)
 # ──────────────────────────────────────────────────────────────
 
 def damage_map(
     G: nx.DiGraph,
-    fraction: float,
-    mode: str = "delete",
-    rng: random.Random | None = None,
-) -> nx.DiGraph:
+    rate: float,
+    seed: int,
+    ops: tuple[str, ...] = ("delete", "add", "reverse"),
+) -> tuple[nx.DiGraph, list[dict]]:
     """
-    Return a *copy* of G with some edges damaged.
+    Return a *copy* of G with exactly k edges damaged, plus an edit log.
 
     Parameters
     ----------
-    fraction : float
-        Fraction of edges to modify (0.0 – 1.0).
-    mode : str
-        'delete'  — remove edges.
-        'add'     — add random wrong edges.
-        'reverse' — flip edge direction.
-        'mixed'   — equal mix of all three.
-    rng : random.Random
-        For reproducibility. If None, uses module-level random.
+    G    : original DiGraph (unchanged)
+    rate : fraction of edges to modify (e.g. 0.2 for 20%)
+    seed : integer seed for reproducibility
+    ops  : allowed operations — any subset of ('delete', 'add', 'reverse')
 
     Returns
     -------
-    A new DiGraph (original is unchanged).
+    (H, edits)
+    H     : damaged DiGraph (new object, same nodes as G)
+    edits : list of dicts, one per edit:
+            {"op": "delete"|"add"|"reverse", "from": str, "to": str}
+
+    Invariants
+    ----------
+    - Exactly k = max(1, round(rate * |edges|)) edits are applied
+    - H remains a DAG (no cycles)
+    - No self-loops, no duplicate edges
+    - Nodes are unchanged
     """
-    if mode not in ("delete", "add", "reverse", "mixed"):
-        raise ValueError(f"Unknown mode '{mode}'")
+    import random as _random
 
-    if rng is None:
-        rng = random.Random(0)
-
+    rng = _random.Random(seed)
     H = G.copy()
-    edges = list(H.edges())
-    n_modify = int(len(edges) * fraction)
-    if n_modify == 0:
-        return H
+    edits: list[dict] = []
 
-    if mode == "delete":
-        to_remove = rng.sample(edges, min(n_modify, len(edges)))
-        H.remove_edges_from(to_remove)
+    n_edges = G.number_of_edges()
+    k = max(1, round(rate * n_edges))
 
-    elif mode == "add":
-        nodes = list(H.nodes())
-        added = 0
-        attempts = 0
-        while added < n_modify and attempts < n_modify * 10:
-            a, b = rng.sample(nodes, 2)
-            if not H.has_edge(a, b) and not H.has_edge(b, a):
-                H.add_edge(a, b)
-                added += 1
-            attempts += 1
+    allowed_ops = list(ops)
+    attempts = 0
+    max_attempts = k * 50  # safety valve
 
-    elif mode == "reverse":
-        to_flip = rng.sample(edges, min(n_modify, len(edges)))
-        for u, v in to_flip:
+    while len(edits) < k and attempts < max_attempts:
+        attempts += 1
+        op = rng.choice(allowed_ops)
+
+        if op == "delete":
+            cur_edges = list(H.edges())
+            if not cur_edges:
+                continue
+            u, v = rng.choice(cur_edges)
             H.remove_edge(u, v)
-            if not H.has_edge(v, u):
-                H.add_edge(v, u)
+            edits.append({"op": "delete", "from": u, "to": v})
 
-    elif mode == "mixed":
-        H = damage_map(H, fraction / 3, "delete", rng)
-        H = damage_map(H, fraction / 3, "add", rng)
-        H = damage_map(H, fraction / 3, "reverse", rng)
+        elif op == "add":
+            nodes = list(H.nodes())
+            if len(nodes) < 2:
+                continue
+            u, v = rng.sample(nodes, 2)
+            if u == v or H.has_edge(u, v):
+                continue
+            # Check DAG: adding u→v must not create a cycle
+            H.add_edge(u, v)
+            if not nx.is_directed_acyclic_graph(H):
+                H.remove_edge(u, v)
+                continue
+            edits.append({"op": "add", "from": u, "to": v})
 
-    return H
+        elif op == "reverse":
+            cur_edges = list(H.edges())
+            if not cur_edges:
+                continue
+            u, v = rng.choice(cur_edges)
+            if H.has_edge(v, u) or u == v:
+                continue
+            H.remove_edge(u, v)
+            H.add_edge(v, u)
+            # Check DAG
+            if not nx.is_directed_acyclic_graph(H):
+                H.remove_edge(v, u)
+                H.add_edge(u, v)
+                continue
+            edits.append({"op": "reverse", "from": u, "to": v})
+
+    return H, edits
+

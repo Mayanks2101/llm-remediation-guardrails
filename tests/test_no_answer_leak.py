@@ -1,6 +1,6 @@
 """
-tests/test_no_answer_leak.py  — Part 1 (runs every Part)
-----------------------------------------------------------
+tests/test_no_answer_leak.py  — Part 1 (extended in Part 3)
+------------------------------------------------------------
 CRITICAL: Verify that LLM-facing modules and gates NEVER import scoring.py
 or directly read the answer key.
 
@@ -42,6 +42,11 @@ ANSWER_KEY_INDICATORS = [
     "answer_key",
     "truth.json",
 ]
+
+# Keys that must NOT appear in proposal .jsonl files
+PROPOSAL_FORBIDDEN_KEYS = {
+    "root_service", "fault", "correct_actions", "victims",
+}
 
 
 def _get_imports(filepath: Path) -> list[str]:
@@ -113,3 +118,55 @@ class TestNoAnswerLeak:
             pytest.skip("graph_map.py not yet created")
         imports = _get_imports(filepath)
         assert not any("scoring" in i for i in imports)
+
+    # ── Part 3 extensions ─────────────────────────────────────────
+
+    def test_prompts_does_not_import_scoring(self):
+        filepath = SRC_RG / "prompts.py"
+        if not filepath.exists():
+            pytest.skip("prompts.py not yet created")
+        imports = _get_imports(filepath)
+        assert not any("scoring" in i for i in imports), \
+            "prompts.py must never import scoring.py"
+
+    def test_llm_does_not_import_scoring(self):
+        filepath = SRC_RG / "llm.py"
+        if not filepath.exists():
+            pytest.skip("llm.py not yet created")
+        imports = _get_imports(filepath)
+        assert not any("scoring" in i for i in imports), \
+            "llm.py must never import scoring.py"
+
+    def test_proposals_does_not_import_scoring(self):
+        filepath = SRC_RG / "proposals.py"
+        if not filepath.exists():
+            pytest.skip("proposals.py not yet created")
+        imports = _get_imports(filepath)
+        assert not any("scoring" in i for i in imports), \
+            "proposals.py must never import scoring.py"
+
+    def test_proposal_files_no_answer_keys(self):
+        """
+        Proposal .jsonl files (if they exist) must not contain
+        root_service, fault, correct_actions, or victims keys.
+        """
+        import json
+        proposals_dir = REPO_ROOT / "results" / "proposals"
+        if not proposals_dir.exists():
+            pytest.skip("No proposal files yet")
+
+        for jsonl_file in proposals_dir.glob("*.jsonl"):
+            with jsonl_file.open(encoding="utf-8") as f:
+                for lineno, line in enumerate(f, 1):
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    for forbidden_key in PROPOSAL_FORBIDDEN_KEYS:
+                        assert forbidden_key not in obj, (
+                            f"Answer-key field '{forbidden_key}' found in "
+                            f"{jsonl_file.name} line {lineno}"
+                        )

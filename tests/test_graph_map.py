@@ -123,25 +123,27 @@ class TestDamageMap:
         self.original_edges = set(self.G.edges())
 
     def test_delete_reduces_edges(self):
-        import random
-        H = damage_map(self.G, 0.3, "delete", rng=random.Random(1))
+        """delete op must remove at least one edge."""
+        H, edits = damage_map(self.G, rate=0.3, seed=1, ops=("delete",))
         assert len(H.edges()) < len(self.original_edges)
 
     def test_add_increases_edges(self):
-        import random
-        H = damage_map(self.G, 0.3, "add", rng=random.Random(1))
+        """add op must insert at least one edge."""
+        H, edits = damage_map(self.G, rate=0.3, seed=1, ops=("add",))
         assert len(H.edges()) > len(self.original_edges)
 
     def test_original_unchanged(self):
-        import random
-        damage_map(self.G, 0.5, "delete", rng=random.Random(1))
+        """damage_map must not mutate the original graph."""
+        damage_map(self.G, rate=0.5, seed=1, ops=("delete",))
         assert set(self.G.edges()) == self.original_edges
 
-    def test_unknown_mode_raises(self):
-        with pytest.raises(ValueError):
-            damage_map(self.G, 0.1, "explode")
+    def test_zero_fraction_still_applies_one_edit(self):
+        """rate=0.0 → k=max(1,0)=1 edit still applied."""
+        H, edits = damage_map(self.G, rate=0.0, seed=1)
+        assert len(edits) == 1
 
-    def test_zero_fraction_unchanged(self):
-        import random
-        H = damage_map(self.G, 0.0, "delete", rng=random.Random(1))
-        assert set(H.edges()) == self.original_edges
+    def test_result_is_dag(self):
+        import networkx as nx
+        H, _ = damage_map(self.G, rate=0.5, seed=42)
+        assert nx.is_directed_acyclic_graph(H)
+

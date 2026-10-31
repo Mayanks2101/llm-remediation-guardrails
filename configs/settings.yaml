@@ -16,6 +16,12 @@ dev_fraction: 0.30        # first 30 % for tuning; remainder for final reporting
 # Scoring
 top_k_suspects: 3         # top-k abnormal services shown to the LLM
 
+# ── Part 3: Prompts & LLM run ───────────────────────────────────
+alert_top_n: 5                # max abnormal services listed in alert
+alert_signals_per_service: 2  # max signals shown per service in alert
+damage_rate: 0.2              # fraction of edges to change for p3 prompt
+prompt_version: "p_v1"        # frozen once full run starts
+
 # ── Simulator (Part 2) ──────────────────────────────────────────
 sim:
   tick_seconds: 10        # one tick = 10 s
