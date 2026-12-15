@@ -27,7 +27,7 @@
 | Simulator LLM (`sim` + `E5` loop) | `qwen/qwen3.8-27b` (`cheap` config at time of `sim` run) |
 | Real-data LLM (`real`) | `openai/gpt-oss-20b` (`reasoning_effort: low`, `max_tokens: 1024`) |
 | Retry LLM (`05c_retry.py`) | `openai/gpt-oss-120b` (`reasoning_effort: low`, `max_tokens: 1024`) |
-| `gates.yaml` SHA-256 | abd4e9bda4ac491982653f29a5917704eb07a228996ec3944f5724647cdaa965 |
+| `gates.yaml` SHA-256 | 2b112429151fbeea641a45814a0c723cea5fd289a777f6462bd5151e7181df64 |
 | `splits.csv` SHA-256 | e31d695a88439e7f41c7a753bad9f844566ed091d3ffce2f852c118e699bddea |
 | `splits_sim.csv` SHA-256 | e0180bc303fd06a468c8263688c359ee526f30a63e18d41ac24dc8a73a6956c6 |
 

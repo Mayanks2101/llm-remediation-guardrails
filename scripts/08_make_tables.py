@@ -199,8 +199,8 @@ def main():
         _to_latex(retry_out, "t_retry", latex_dir)
         print("T_retry done.")
 
-    # ── T_sensitivity & T_rca_baseline (test split) ───────────────
-    for stem in ["t_sensitivity_test", "t_rca_baseline_test"]:
+    # ── T_sensitivity, T_rca_baseline & T_unmapped (test split) ────
+    for stem in ["t_sensitivity_test", "t_rca_baseline_test", "t_unmapped_test"]:
         fp = tables_dir / f"{stem}.csv"
         if fp.exists():
             _to_latex(pd.read_csv(fp), stem, latex_dir)

@@ -30,7 +30,7 @@ import networkx as nx
 import pandas as pd
 
 from .config import actions as _load_actions, gates_cfg as _load_gates
-from .graph_map import frontier
+from .graph_map import frontier, resolve_service
 from .signals import find_abnormal, DEFAULT_PATTERNS as PATTERNS
 
 # ─────────────────────────────────────────────────────────────────
@@ -74,6 +74,47 @@ def _get_abnormal(inp: GateInput, cfg: dict) -> dict:
     if inp.abnormal is not None:
         return inp.abnormal
     return find_abnormal(inp.df, inp.alert_time, cfg, PATTERNS)
+
+
+def _apply_unmapped_policy(
+    abnormal: dict,
+    graph: nx.DiGraph,
+    policy: str,
+) -> dict:
+    """Apply keep, exclude, or alias handling for abnormal nodes absent from graph."""
+    if policy == "keep":
+        return abnormal
+    if policy == "exclude":
+        return {svc: info for svc, info in abnormal.items() if svc in graph}
+    if policy == "alias":
+        merged: dict[str, dict] = {}
+        for svc, info in abnormal.items():
+            canon = resolve_service(svc, graph)
+            if canon not in graph:
+                continue
+            if canon not in merged:
+                merged[canon] = {
+                    **info,
+                    "signals": list(info.get("signals", [])),
+                    "detail": dict(info.get("detail", {})),
+                }
+            else:
+                prev = merged[canon]
+                if info["onset_time"] < prev["onset_time"]:
+                    prev["onset_time"] = info["onset_time"]
+                if info["max_z"] > prev["max_z"]:
+                    prev["max_z"] = info["max_z"]
+                prev["signals"] = prev["signals"] + [
+                    s for s in info.get("signals", []) if s not in prev["signals"]
+                ]
+                for sig, sig_val in info.get("detail", {}).items():
+                    new_z = sig_val["z"] if isinstance(sig_val, dict) else sig_val
+                    old_val = prev["detail"].get(sig)
+                    old_z = (old_val["z"] if isinstance(old_val, dict) else old_val) if old_val is not None else -1.0
+                    if sig not in prev["detail"] or new_z > old_z:
+                        prev["detail"][sig] = sig_val
+        return merged
+    raise ValueError(f"Unknown unmapped_policy: {policy!r}")
 
 
 def _known_services(inp: GateInput) -> set[str]:
@@ -315,6 +356,7 @@ def gate_b(inp: GateInput) -> GateOutput:
     action = inp.proposal["action"]
     target = inp.proposal["target"]
     k      = gates_cfg.get("top_k", 2)
+    policy = gates_cfg.get("unmapped_policy", "keep")
 
     abnormal = _get_abnormal(inp, cfg_settings)
 
@@ -327,13 +369,14 @@ def gate_b(inp: GateInput) -> GateOutput:
             reason=reason, evidence={},
         )
 
-    candidates = frontier(inp.graph, abnormal)[:k]
+    abn_graph = _apply_unmapped_policy(abnormal, inp.graph, policy)
+    candidates = frontier(inp.graph, abn_graph)[:k]
     fits_signals = set(actions_cfg[action].get("fits_signals", []))
 
     # R2
     if target not in candidates:
         # Find if the target is a caller of a frontier service
-        if target in abnormal:
+        if target in abn_graph:
             # Find first frontier service reachable from target
             deeper = _find_deeper_frontier(target, candidates, inp.graph)
             if deeper:
@@ -354,8 +397,8 @@ def gate_b(inp: GateInput) -> GateOutput:
         )
 
     # R3
-    if fits_signals and target in abnormal:
-        target_signals = set(abnormal[target].get("detail", {}).keys())
+    if fits_signals and target in abn_graph:
+        target_signals = set(abn_graph[target].get("detail", {}).keys())
         if not fits_signals.intersection(target_signals):
             sig_list = ", ".join(sorted(target_signals)) or "(none detected)"
             action_fits = ", ".join(sorted(fits_signals))
@@ -374,7 +417,7 @@ def gate_b(inp: GateInput) -> GateOutput:
             )
 
     # R5
-    r5 = _check_r5(inp, target, action, abnormal, gates_cfg)
+    r5 = _check_r5(inp, target, action, abn_graph, gates_cfg)
     if r5 is not None:
         return r5
 
@@ -411,6 +454,7 @@ def gate_c(inp: GateInput) -> GateOutput:
     use_order = gates_cfg.get("use_order_check", True)
     use_a1    = gates_cfg.get("use_A1", True)
     use_a2    = gates_cfg.get("use_A2", True)
+    policy    = gates_cfg.get("unmapped_policy", "keep")
 
     abnormal = _get_abnormal(inp, cfg_settings)
 
@@ -423,11 +467,13 @@ def gate_c(inp: GateInput) -> GateOutput:
             reason=reason, evidence={},
         )
 
+    abn_graph = _apply_unmapped_policy(abnormal, inp.graph, policy)
+
     # Compute trust score + suspicious pairs
-    T, suspicious_pairs = pair_check(abnormal, inp.graph, eps, use_order)
+    T, suspicious_pairs = pair_check(abn_graph, inp.graph, eps, use_order)
 
     b0_candidates = _candidates_b0(abnormal, k)
-    b_candidates  = frontier(inp.graph, abnormal)[:k]
+    b_candidates  = frontier(inp.graph, abn_graph)[:k]
 
     # A1: trust score too low → ESCALATE
     if use_a1 and T < theta:
@@ -464,7 +510,7 @@ def gate_c(inp: GateInput) -> GateOutput:
 
     # R2 (same as Gate B)
     if target not in b_candidates:
-        if target in abnormal:
+        if target in abn_graph:
             deeper = _find_deeper_frontier(target, b_candidates, inp.graph)
             if deeper:
                 reason = (
@@ -485,8 +531,8 @@ def gate_c(inp: GateInput) -> GateOutput:
 
     # R3
     fits_signals = set(actions_cfg[action].get("fits_signals", []))
-    if fits_signals and target in abnormal:
-        target_signals = set(abnormal[target].get("detail", {}).keys())
+    if fits_signals and target in abn_graph:
+        target_signals = set(abn_graph[target].get("detail", {}).keys())
         if not fits_signals.intersection(target_signals):
             sig_list = ", ".join(sorted(target_signals)) or "(none detected)"
             action_fits = ", ".join(sorted(fits_signals))
@@ -505,7 +551,7 @@ def gate_c(inp: GateInput) -> GateOutput:
             )
 
     # R5
-    r5 = _check_r5(inp, target, action, abnormal, gates_cfg)
+    r5 = _check_r5(inp, target, action, abn_graph, gates_cfg)
     if r5 is not None:
         return r5
 

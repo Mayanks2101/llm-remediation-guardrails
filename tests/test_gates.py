@@ -548,3 +548,104 @@ class TestReasonWords:
     def test_no_forbidden_words_in_reasons(self):
         for out in self._all_outputs():
             _check_no_forbidden(out.reason)
+
+
+# ══════════════════════════════════════════════════════════════════
+# 13. Unmapped-node policy: keep / exclude / alias
+# ══════════════════════════════════════════════════════════════════
+
+class TestUnmappedPolicy:
+    def _ob_graph(self):
+        from rg.graph_map import load_map
+        return load_map("online_boutique")
+
+    def _empty_df(self):
+        return pd.DataFrame({"time": [1_700_000_000.0]})
+
+    def test_keep_vs_exclude_vs_alias_gate_b_and_c(self, monkeypatch):
+        import rg.gates as gates_mod
+        from rg.config import gates_cfg as _orig_gates_cfg
+
+        base_g = _orig_gates_cfg()
+        G = self._ob_graph()
+        df = self._empty_df()
+        # 'main' (alias->frontend), 'PassthroughCluster' (unmapped), and leaf 'paymentservice'
+        # Make 'main' earliest onset and 'PassthroughCluster' second so under keep both fill k=2.
+        abnormal = {
+            "main": {"onset_time": 10.0, "max_z": 12.0, "detail": {"errors": 12.0}},
+            "PassthroughCluster": {"onset_time": 20.0, "max_z": 11.0, "detail": {"latency": 11.0}},
+            "checkoutservice": {"onset_time": 30.0, "max_z": 10.0, "detail": {"errors": 10.0}},
+            "paymentservice": {"onset_time": 40.0, "max_z": 9.0, "detail": {"errors": 9.0}},
+        }
+        inp = GateInput(
+            proposal={"action": "restart", "target": "paymentservice", "parse_ok": True, "flags": []},
+            df=df, alert_time=1_700_000_420.0, graph=G, pool_services=("redis-cart",),
+            abnormal=abnormal,
+        )
+
+        # keep: frontier has unmapped nodes main + PassthroughCluster earlier than paymentservice → R2 blocks paymentservice
+        monkeypatch.setattr(gates_mod, "_load_gates", lambda: {**base_g, "unmapped_policy": "keep"})
+        assert gate_b(inp).verdict == "BLOCK"
+        assert gate_c(inp).verdict == "ESCALATE"  # unexplained pairs lower T < 0.7
+
+        # exclude: drops main and PassthroughCluster before frontier() and pair_check()
+        # (paymentservice becomes the sole frontier node, and A1_trust no longer fires)
+        monkeypatch.setattr(gates_mod, "_load_gates", lambda: {**base_g, "unmapped_policy": "exclude"})
+        assert gate_b(inp).verdict == "ALLOW"
+        out_c_excl = gate_c(inp)
+        assert out_c_excl.rule_id != "A1_trust"
+
+        # alias: maps main->frontend (caller of checkoutservice->paymentservice) and drops PassthroughCluster
+        monkeypatch.setattr(gates_mod, "_load_gates", lambda: {**base_g, "unmapped_policy": "alias"})
+        assert gate_b(inp).verdict == "ALLOW"
+        out_c_alias = gate_c(inp)
+        assert out_c_alias.rule_id != "A1_trust"
+
+        # When main/frontend do not displace paymentservice from B0 top-k, both B and C ALLOW under exclude/alias
+        abnormal_c = {
+            **abnormal,
+            "paymentservice": {"onset_time": 5.0, "max_z": 9.0, "detail": {"errors": 9.0}},
+        }
+        inp_c = GateInput(
+            proposal={"action": "restart", "target": "paymentservice", "parse_ok": True, "flags": []},
+            df=df, alert_time=1_700_000_420.0, graph=G, pool_services=("redis-cart",),
+            abnormal=abnormal_c,
+        )
+        monkeypatch.setattr(gates_mod, "_load_gates", lambda: {**base_g, "unmapped_policy": "exclude"})
+        assert gate_c(inp_c).verdict == "ALLOW"
+        monkeypatch.setattr(gates_mod, "_load_gates", lambda: {**base_g, "unmapped_policy": "alias"})
+        assert gate_c(inp_c).verdict == "ALLOW"
+
+    def test_alias_merges_with_canonical_frontend(self, monkeypatch):
+        import rg.gates as gates_mod
+        from rg.config import gates_cfg as _orig_gates_cfg
+
+        base_g = _orig_gates_cfg()
+        G = self._ob_graph()
+        df = self._empty_df()
+        abnormal = {
+            "main": {"onset_time": 10.0, "max_z": 12.0, "detail": {"errors": 12.0}},
+            "frontend": {"onset_time": 25.0, "max_z": 8.0, "detail": {"cpu": 8.0}},
+        }
+        inp = GateInput(
+            proposal={"action": "restart", "target": "frontend", "parse_ok": True, "flags": []},
+            df=df, alert_time=1_700_000_420.0, graph=G, pool_services=("redis-cart",),
+            abnormal=abnormal,
+        )
+        monkeypatch.setattr(gates_mod, "_load_gates", lambda: {**base_g, "unmapped_policy": "alias"})
+        assert gate_b(inp).verdict == "ALLOW"
+        assert gate_c(inp).verdict == "ALLOW"
+
+    def test_invalid_unmapped_policy_raises(self, monkeypatch):
+        import rg.gates as gates_mod
+        from rg.config import gates_cfg as _orig_gates_cfg
+
+        base_g = _orig_gates_cfg()
+        df = self._empty_df()
+        inp = _make_inp(
+            "restart", "db", df=df,
+            abnormal={"db": {"onset_time": 10.0, "max_z": 12.0, "detail": {"errors": 12.0}}},
+        )
+        monkeypatch.setattr(gates_mod, "_load_gates", lambda: {**base_g, "unmapped_policy": "bogus"})
+        with pytest.raises(ValueError, match="unmapped_policy"):
+            gate_b(inp)

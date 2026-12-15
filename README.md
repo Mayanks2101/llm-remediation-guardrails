@@ -33,8 +33,8 @@ Make sure you have the following installed before cloning:
 | Git | any recent | `git --version` |
 | pip | 23+ | `pip --version` |
 
-You also need an **OpenAI API key** (or compatible) to call the LLM.
-If you only want to run tests without calling the LLM, you can skip the API key.
+You also need a **Groq API key** (`GROQ_API_KEY`) to call the unified open-weight LLM (`openai/gpt-oss-20b`, `reasoning_effort: low`) configured in `configs/models.yaml`.
+If you only want to run tests or regenerate tables/figures from the committed results without calling the LLM, you can skip the API key.
 
 ---
 
@@ -89,16 +89,16 @@ python -c "import numpy, pandas, scipy, networkx, matplotlib; print('All good!')
 
 ```bash
 # Linux / macOS — add to your shell profile or just set it for this session
-export OPENAI_API_KEY="sk-..."
+export GROQ_API_KEY="gsk_..."
 
 # Windows PowerShell
-$env:OPENAI_API_KEY = "sk-..."
+$env:GROQ_API_KEY = "gsk_..."
 ```
 
 Or create a `.env` file in the project root:
 
 ```
-OPENAI_API_KEY=sk-...
+GROQ_API_KEY=gsk_...
 ```
 
 > ⚠️ **Never commit `.env` to git.** It is already in `.gitignore`.
@@ -266,34 +266,56 @@ python scripts/06c_loop.py --conditions none,A,B0,B,C
 
 ---
 
-### Step 12 — Generate Figures and Tables
+### Step 12 — Generate Figures and Paper Tables (One Command per Table)
+
+All paper experiments run on `openai/gpt-oss-20b` (`--model cheap` in `configs/models.yaml`) and compare Gates **A**, **B0**, **B**, and **C** against two baselines: **Escalate-All** (100% escalation) and **NSigma-MaxZ** (peak anomaly magnitude ranking, $k \in \{1,2\}$). Note that `results/` is committed directly in this repository (`results/llm_cache/` and `data/` are gitignored).
+
+Regenerate each held-out `test` table individually (requires the `prereg-v1` tag and `--allow-test`):
 
 ```bash
-# All 5 figures (PDF + PNG each)
-python scripts/07_make_figures.py
+# Table I: Standalone LLM proposals (e1_llm_alone_test.csv)
+python scripts/06_experiments.py e1 --split test --allow-test
 
-# All publication tables (CSV + LaTeX)
+# Table II: Gates A/B0/B/C and exact McNemar + Holm tests (e2_gates_test.csv, e2_mcnemar_test.csv)
+python scripts/06_experiments.py e2 --split test --allow-test
+
+# Table III & Fig. 3: Controlled 0–50% map-damage sweep (e3_damage_curve_summary.csv)
+python scripts/06b_damage_sweep.py --split test --allow-test
+
+# Fig. 4: Map in prompt vs. map in gate (e4_map_vs_gate_test.csv)
+python scripts/06_experiments.py e4 --split test --allow-test
+
+# Tables IV & V: NSigma-MaxZ RCA baseline (t_rca_baseline_test.csv) & k/theta sensitivity (t_sensitivity_test.csv)
+python scripts/06_experiments.py sensitivity --split test --allow-test
+
+# Table VI: Unmapped-node sensitivity across keep/exclude/alias (t_unmapped_test.csv)
+python scripts/06_experiments.py unmapped --split test --allow-test
+
+# Export all publication CSV + LaTeX tables (including t_retry.csv) and all PDF/PNG figures
 python scripts/08_make_tables.py
+python scripts/07_make_figures.py
 ```
 
-**What you get:**
+**Generated outputs in `results/`:**
 
 ```
-results/figures/
-  f1_llm_alone.pdf + .png
-  f2_gates.pdf + .png
-  f3_damage_curve.pdf + .png
-  f4_map_vs_gate.pdf + .png
-  f5_loop_outcomes.pdf + .png
-
-results/tables/
-  e1_llm_alone_dev.csv
-  e2_gates_dev.csv
-  e3_damage_curve.csv
-  e4_map_vs_gate_dev.csv
-  e5_loop.csv
-  latex/
-    t_e1.tex  t_e2.tex  ...   ← paste into paper
+results/
+  figures/
+    f1_llm_alone.pdf + .png
+    f2_gates.pdf + .png
+    f3_damage_curve.pdf + .png
+    f4_map_vs_gate.pdf + .png
+  tables/
+    e1_llm_alone_test.csv
+    e2_gates_test.csv
+    e2_mcnemar_test.csv
+    e3_damage_curve_summary.csv
+    e4_map_vs_gate_test.csv
+    t_rca_baseline_test.csv
+    t_sensitivity_test.csv
+    t_unmapped_test.csv
+    t_retry.csv
+    latex/                    ← LaTeX table fragments
 ```
 
 ---
@@ -416,6 +438,8 @@ python scripts/06_experiments.py e1 --split test --allow-test
 python scripts/06_experiments.py e2 --split test --allow-test
 python scripts/06b_damage_sweep.py --split test --allow-test
 python scripts/06_experiments.py e4 --split test --allow-test
+python scripts/06_experiments.py sensitivity --split test --allow-test
+python scripts/06_experiments.py unmapped --split test --allow-test
 ```
 
 ### Output
@@ -451,7 +475,7 @@ pip install -r requirements.txt
 Either the LLM hasn't been run yet, or the API key is not set:
 
 ```bash
-echo $OPENAI_API_KEY     # Should print your key (not empty)
+echo $GROQ_API_KEY       # Should print your key (not empty)
 python scripts/04_run_llm.py --model cheap --styles p1 --source sim
 ```
 
@@ -537,14 +561,14 @@ remedy-gate/
 │   ├── case_studies.md      # 3 paper stories
 │   ├── claims_to_evidence.md# Each claim → source file
 │   └── limitations.md       # Known scope limitations
-└── results/                 # (gitignored) generated outputs
-    ├── proposals/           # LLM raw + parsed responses
+└── results/                 # Committed outputs (results/llm_cache/ is gitignored)
+    ├── proposals/           # LLM raw + parsed responses (openai/gpt-oss-20b)
     ├── scored/              # Labelled proposals
     ├── gate_outputs/        # Gate verdicts per case
-    ├── tables/              # CSV + LaTeX tables
+    ├── retry/               # Test-split block-and-explain retry outcomes
+    ├── tables/              # CSV + LaTeX tables (e1..e4, sensitivity, NSigma RCA, unmapped)
     ├── figures/             # PDF + PNG figures
-    ├── llm_cache/           # Cached API responses
-    └── loop/                # Loop experiment JSONL
+    └── llm_cache/           # Cached API responses (gitignored)
 ```
 
 ---

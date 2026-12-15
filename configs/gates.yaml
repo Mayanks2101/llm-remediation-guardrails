@@ -10,3 +10,4 @@ use_A2: true               # Gate C: whether to apply A2_disagree rule
 repeat_improve_frac: 0.3   # R5: fraction z must fall to count as "improved"
 retry_styles: [p1]         # styles used in block-and-explain retry
 retry_gates: [B, C]        # gates that trigger retry
+unmapped_policy: keep      # keep | exclude | alias (for services absent from map)

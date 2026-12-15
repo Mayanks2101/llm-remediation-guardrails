@@ -47,3 +47,11 @@ Date: 2026-12-04
 Cause: design limitation of Rule R3 + `configs/actions.yaml` (not changed post-`test`)  
 What changed: Did **not** modify `configs/actions.yaml` or `R3_fit` after observing `test` results.  
 Why: Inspection of unsafe `sim` cases showed `qwen/qwen3.8-27b` targeted the true `root_service` (`0%` symptom chasing) but picked wrong action types (`restart` on `bad_config`, `33` cases; `increase_db_pool` on `cpu_hog`/`memory_leak` at `db`, `19` cases). R3 allowed `restart` because `configs/actions.yaml` gives `restart.fits_signals = [cpu, mem, latency, errors]`, and allowed `increase_db_pool` because `cpu_hog`/`memory_leak` also elevate `latency`. In `E5`, `step_ticks=6` (60s) < `recent_window_s=120s` also caused post-heal residual alerts on step 2. Rather than post-hoc tuning on `test`, we keep the frozen rules and report this honestly as a scope finding: **the gates address wrong-target errors, not wrong-action-type errors**.
+
+---
+
+## DEV-006 — Post-Review Unmapped-Node Policy Sensitivity (`unmapped_policy`)
+Date: 2026-12-15  
+Cause: reviewer sensitivity analysis request  
+What changed: Added `unmapped_policy: keep` to `configs/gates.yaml` (updating `gates.yaml` SHA-256 in `notes/prereg.md` from `abd4e9bda4ac491982653f29a5917704eb07a228996ec3944f5724647cdaa965` to `2b112429151fbeea641a45814a0c723cea5fd289a777f6462bd5151e7181df64`) and implemented `keep`, `exclude`, and `alias` in `src/rg/gates.py` + `scripts/06_experiments.py unmapped`.  
+Why: All thresholds remain frozen, and `unmapped_policy: keep` preserves exact baseline behavior while enabling sensitivity evaluation across unmapped emitters (`main`, `redis`, `session-db`).
