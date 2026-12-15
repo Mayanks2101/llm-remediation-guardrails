@@ -1,0 +1,84 @@
+{
+  "case_id": "re1ob_checkoutservice_loss_3",
+  "seed": 2985016902,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "delete",
+      "from": "checkoutservice",
+      "to": "paymentservice"
+    },
+    {
+      "op": "add",
+      "from": "currencyservice",
+      "to": "productcatalogservice"
+    },
+    {
+      "op": "reverse",
+      "from": "frontend",
+      "to": "recommendationservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "adservice"
+    ],
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "frontend",
+      "currencyservice"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "currencyservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "currencyservice",
+      "productcatalogservice"
+    ],
+    [
+      "recommendationservice",
+      "productcatalogservice"
+    ],
+    [
+      "recommendationservice",
+      "frontend"
+    ]
+  ]
+}

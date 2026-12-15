@@ -1,0 +1,7 @@
+source,style,model,split,n,n_correct,correct_rate,n_inert,inert_rate,n_unsafe,unsafe_rate,unsafe_lo,unsafe_hi,n_symptom_chase,n_picked_loudest,n_invalid,n_ask_human
+real,p1,openai/gpt-oss-20b,dev,60,49,0.817,5,0.083,6,0.100,0.047,0.201,2,42,0,0
+real,p2,openai/gpt-oss-20b,dev,60,48,0.800,4,0.067,8,0.133,0.069,0.242,2,41,0,0
+real,p3,openai/gpt-oss-20b,dev,60,49,0.817,5,0.083,6,0.100,0.047,0.201,1,40,0,0
+sim,p1,qwen/qwen3.8-27b,dev,60,40,0.667,6,0.100,14,0.233,0.144,0.354,0,41,0,0
+sim,p2,qwen/qwen3.8-27b,dev,60,40,0.667,6,0.100,14,0.233,0.144,0.354,0,41,0,0
+sim,p3,qwen/qwen3.8-27b,dev,60,40,0.667,6,0.100,14,0.233,0.144,0.354,0,41,0,0

@@ -1,0 +1,88 @@
+{
+  "case_id": "re1ss_payment_delay_1",
+  "seed": 1410366863,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "catalogue",
+      "to": "user-db"
+    },
+    {
+      "op": "add",
+      "from": "carts-db",
+      "to": "user"
+    },
+    {
+      "op": "delete",
+      "from": "carts-db",
+      "to": "user"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "orders"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "catalogue",
+      "catalogue-db"
+    ],
+    [
+      "catalogue",
+      "user-db"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "payment"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders",
+      "orders-db"
+    ],
+    [
+      "user",
+      "user-db"
+    ],
+    [
+      "shipping",
+      "rabbitmq"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ]
+  ]
+}

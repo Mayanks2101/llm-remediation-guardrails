@@ -1,0 +1,80 @@
+{
+  "case_id": "re1ss_catalogue_loss_2",
+  "seed": 2366622208,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "delete",
+      "from": "queue-master",
+      "to": "rabbitmq"
+    },
+    {
+      "op": "add",
+      "from": "carts-db",
+      "to": "shipping"
+    },
+    {
+      "op": "delete",
+      "from": "shipping",
+      "to": "rabbitmq"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "orders"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "catalogue",
+      "catalogue-db"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "carts-db",
+      "shipping"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "payment"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders",
+      "orders-db"
+    ],
+    [
+      "user",
+      "user-db"
+    ]
+  ]
+}

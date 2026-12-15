@@ -53,7 +53,7 @@ def _load_truth_real(case_id: str) -> dict:
         raise KeyError(f"Case '{case_id}' not found in cases.parquet")
     r = row.iloc[0]
     return {
-        "root_service": str(r["root_service"]),
+        "root_service": str(r.get("root_cause_service", r.get("root_service", ""))),
         "fault": str(r.get("fault", "")),
     }
 

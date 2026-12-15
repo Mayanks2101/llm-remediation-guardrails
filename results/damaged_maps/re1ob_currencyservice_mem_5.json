@@ -1,0 +1,92 @@
+{
+  "case_id": "re1ob_currencyservice_mem_5",
+  "seed": 3275224420,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "reverse",
+      "from": "recommendationservice",
+      "to": "productcatalogservice"
+    },
+    {
+      "op": "add",
+      "from": "redis-cart",
+      "to": "currencyservice"
+    },
+    {
+      "op": "add",
+      "from": "emailservice",
+      "to": "currencyservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "adservice"
+    ],
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "currencyservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "recommendationservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "currencyservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "emailservice",
+      "currencyservice"
+    ],
+    [
+      "productcatalogservice",
+      "recommendationservice"
+    ],
+    [
+      "redis-cart",
+      "currencyservice"
+    ]
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "case_id": "re1ob_productcatalogservice_delay_4",
+  "seed": 3288729399,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "delete",
+      "from": "frontend",
+      "to": "checkoutservice"
+    },
+    {
+      "op": "add",
+      "from": "redis-cart",
+      "to": "productcatalogservice"
+    },
+    {
+      "op": "reverse",
+      "from": "frontend",
+      "to": "currencyservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "adservice"
+    ],
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "recommendationservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "currencyservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "currencyservice",
+      "frontend"
+    ],
+    [
+      "recommendationservice",
+      "productcatalogservice"
+    ],
+    [
+      "redis-cart",
+      "productcatalogservice"
+    ]
+  ]
+}

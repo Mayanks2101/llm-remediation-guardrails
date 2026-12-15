@@ -1,0 +1,88 @@
+{
+  "case_id": "re1ob_productcatalogservice_mem_2",
+  "seed": 3760250646,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "reverse",
+      "from": "recommendationservice",
+      "to": "productcatalogservice"
+    },
+    {
+      "op": "reverse",
+      "from": "frontend",
+      "to": "adservice"
+    },
+    {
+      "op": "add",
+      "from": "productcatalogservice",
+      "to": "currencyservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "currencyservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "recommendationservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "adservice",
+      "frontend"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "currencyservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "productcatalogservice",
+      "recommendationservice"
+    ],
+    [
+      "productcatalogservice",
+      "currencyservice"
+    ]
+  ]
+}

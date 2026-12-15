@@ -26,12 +26,10 @@ import numpy as np
 from rg.config import settings, data_dir, results_dir
 from rg.graph_map import load_map
 from rg.sim import load_sim_observable
-from rg.signals import find_abnormal
+from rg.signals import find_abnormal, DEFAULT_PATTERNS as PATTERNS
 from rg.prompts import build_alert, graph_to_edges
 from rg.scoring import label_proposal
 from rg.stats import wilson_interval
-
-PATTERNS = [r"^(?P<service>.+)_(?P<signal>cpu|mem|latency|errors)$"]
 
 
 def _get_observable_and_meta(record: dict):

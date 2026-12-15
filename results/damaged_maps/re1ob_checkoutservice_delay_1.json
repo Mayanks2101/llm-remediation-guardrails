@@ -1,0 +1,80 @@
+{
+  "case_id": "re1ob_checkoutservice_delay_1",
+  "seed": 2768479400,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "delete",
+      "from": "checkoutservice",
+      "to": "currencyservice"
+    },
+    {
+      "op": "add",
+      "from": "checkoutservice",
+      "to": "adservice"
+    },
+    {
+      "op": "delete",
+      "from": "frontend",
+      "to": "recommendationservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "adservice"
+    ],
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "currencyservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "checkoutservice",
+      "adservice"
+    ],
+    [
+      "recommendationservice",
+      "productcatalogservice"
+    ]
+  ]
+}

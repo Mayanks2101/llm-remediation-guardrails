@@ -1,0 +1,80 @@
+{
+  "case_id": "re1ob_adservice_cpu_3",
+  "seed": 4075826710,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "currencyservice",
+      "to": "recommendationservice"
+    },
+    {
+      "op": "delete",
+      "from": "frontend",
+      "to": "currencyservice"
+    },
+    {
+      "op": "delete",
+      "from": "currencyservice",
+      "to": "recommendationservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "adservice"
+    ],
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "recommendationservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "currencyservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "recommendationservice",
+      "productcatalogservice"
+    ]
+  ]
+}

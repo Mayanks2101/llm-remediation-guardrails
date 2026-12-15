@@ -1,0 +1,84 @@
+{
+  "case_id": "re1ss_user_cpu_1",
+  "seed": 2057216158,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "queue-master",
+      "to": "orders-db"
+    },
+    {
+      "op": "reverse",
+      "from": "shipping",
+      "to": "rabbitmq"
+    },
+    {
+      "op": "delete",
+      "from": "rabbitmq",
+      "to": "shipping"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "orders"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "catalogue",
+      "catalogue-db"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "payment"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders",
+      "orders-db"
+    ],
+    [
+      "user",
+      "user-db"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ],
+    [
+      "queue-master",
+      "orders-db"
+    ]
+  ]
+}

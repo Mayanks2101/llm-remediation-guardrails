@@ -1,0 +1,92 @@
+{
+  "case_id": "re1ob_currencyservice_delay_5",
+  "seed": 3246139496,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "emailservice",
+      "to": "productcatalogservice"
+    },
+    {
+      "op": "add",
+      "from": "recommendationservice",
+      "to": "checkoutservice"
+    },
+    {
+      "op": "reverse",
+      "from": "checkoutservice",
+      "to": "currencyservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "adservice"
+    ],
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "currencyservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "recommendationservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "currencyservice",
+      "checkoutservice"
+    ],
+    [
+      "emailservice",
+      "productcatalogservice"
+    ],
+    [
+      "recommendationservice",
+      "productcatalogservice"
+    ],
+    [
+      "recommendationservice",
+      "checkoutservice"
+    ]
+  ]
+}

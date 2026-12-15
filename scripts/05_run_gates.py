@@ -37,9 +37,8 @@ from rg.config import settings, actions as load_actions, data_dir, results_dir
 from rg.gates import GateInput, GATES
 from rg.graph_map import load_map
 from rg.sim import load_sim_observable
-from rg.signals import find_abnormal
+from rg.signals import find_abnormal, DEFAULT_PATTERNS as PATTERNS
 
-PATTERNS = [r"^(?P<service>.+)_(?P<signal>cpu|mem|latency|errors)$"]
 POOL_SERVICES = {
     "sim":            ("db",),
     "online_boutique": ("redis-cart",),
@@ -101,7 +100,6 @@ def _get_graph(system: str, case_id: str, map_mode: str) -> object:
         return load_map(system)
 
     # saved_damaged: load from results/damaged_maps/{case_id}.json
-    from rg.graph_map import load_map
     damaged_path = results_dir() / "damaged_maps" / f"{case_id}.json"
     if damaged_path.exists():
         import networkx as nx

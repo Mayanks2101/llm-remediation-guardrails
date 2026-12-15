@@ -35,11 +35,9 @@ from rg.gates import GateInput, GATES
 from rg.graph_map import load_map
 from rg.llm import ask_llm, estimate_cost
 from rg.proposals import parse_response
-from rg.signals import find_abnormal
+from rg.signals import find_abnormal, DEFAULT_PATTERNS as PATTERNS
 from rg.sim import load_sim_observable
-from rg.prompts import build_system_prompt
-
-PATTERNS = [r"^(?P<service>.+)_(?P<signal>cpu|mem|latency|errors)$"]
+from rg.prompts import build_system_prompt, build_alert, build_user_prompt
 POOL_SERVICES = {
     "sim":            ("db",),
     "online_boutique": ("redis-cart",),
@@ -90,13 +88,18 @@ def _get_obs(record: dict):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model",   default="cheap")
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--model",     default="cheap")
+    parser.add_argument("--llm-model", default=None,
+                        help="Optional model key from models.yaml to run retries with (defaults to --model)")
+    parser.add_argument("--split",     default="all", choices=["dev", "test", "all"],
+                        help="Which split to retry (default: all)")
+    parser.add_argument("--dry-run",   action="store_true")
     args = parser.parse_args()
 
     cfg     = settings()
     models  = models_cfg()
-    model_cfg = models["models"][args.model]
+    llm_key = args.llm_model or args.model
+    model_cfg = models["models"][llm_key]
     actions_cfg = load_actions()
     action_names = list(actions_cfg.keys())
 
@@ -130,10 +133,16 @@ def main():
                         orig_prompts[rec["case_id"]] = rec
 
             with inp_file.open(encoding="utf-8") as f_in:
-                blocked_cases = [
-                    json.loads(l) for l in f_in
-                    if l.strip() and json.loads(l.strip()).get("verdict") == "BLOCK"
-                ]
+                blocked_cases = []
+                for l in f_in:
+                    if not l.strip():
+                        continue
+                    rec = json.loads(l)
+                    if rec.get("verdict") != "BLOCK":
+                        continue
+                    if args.split != "all" and rec.get("split") != args.split:
+                        continue
+                    blocked_cases.append(rec)
 
             print(f"Gate {gate_name} / {src}: {len(blocked_cases)} blocked cases")
 
@@ -162,10 +171,15 @@ def main():
                     action    = rec.get("llm_action", "ask_human")
                     target    = rec.get("llm_target")
 
-                    retry_user = _build_retry_prompt(action, target, reason, orig_user)
-
                     try:
                         df, alert_time, system = _get_obs(rec)
+                        if "user_prompt" in orig:
+                            orig_user = orig["user_prompt"]
+                        else:
+                            alert_text, _ = build_alert(df, alert_time, cfg, PATTERNS)
+                            orig_user = build_user_prompt(alert_text, RETRY_STYLE)
+
+                        retry_user = _build_retry_prompt(action, target, reason, orig_user)
                         services = list(load_map(system).nodes())
                         sys_p = build_system_prompt(actions_cfg, services)
                         cache_dir = results_dir() / "llm_cache"

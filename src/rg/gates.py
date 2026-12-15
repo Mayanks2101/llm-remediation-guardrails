@@ -31,13 +31,11 @@ import pandas as pd
 
 from .config import actions as _load_actions, gates_cfg as _load_gates
 from .graph_map import frontier
-from .signals import find_abnormal
+from .signals import find_abnormal, DEFAULT_PATTERNS as PATTERNS
 
 # ─────────────────────────────────────────────────────────────────
 # Data shapes
 # ─────────────────────────────────────────────────────────────────
-
-PATTERNS = [r"^(?P<service>.+)_(?P<signal>cpu|mem|latency|errors)$"]
 
 # Words forbidden in reason text
 _FORBIDDEN_REASON_WORDS = frozenset(
@@ -340,7 +338,7 @@ def gate_b(inp: GateInput) -> GateOutput:
             deeper = _find_deeper_frontier(target, candidates, inp.graph)
             if deeper:
                 reason = (
-                    f"'{target}' is abnormal but looks like a downstream victim of "
+                    f"'{target}' is abnormal but looks like a downstream caller of "
                     f"'{deeper}', which is deeper in the dependency chain."
                 )
             else:
@@ -470,7 +468,7 @@ def gate_c(inp: GateInput) -> GateOutput:
             deeper = _find_deeper_frontier(target, b_candidates, inp.graph)
             if deeper:
                 reason = (
-                    f"'{target}' is abnormal but looks like a downstream victim of "
+                    f"'{target}' is abnormal but looks like a downstream caller of "
                     f"'{deeper}', which is deeper in the dependency chain."
                 )
             else:

@@ -140,8 +140,8 @@ def frontier(
     candidates = []
 
     for svc in abnormal_set:
-        # Direct callees of svc
-        direct_callees = set(graph.successors(svc))
+        # Direct callees of svc (non-graph services have no known callees)
+        direct_callees = set(graph.successors(svc)) if svc in graph else set()
         # If none of the direct callees are abnormal → svc is on the frontier
         if not (direct_callees & abnormal_set):
             candidates.append(svc)

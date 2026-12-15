@@ -80,7 +80,8 @@ def _call_cost(tokens_in: int, tokens_out: int, model_cfg: dict) -> float:
 # ── Provider: Groq ────────────────────────────────────────────────
 
 def _call_groq(model_id: str, temperature: float, max_tokens: int,
-               system: str, user: str) -> tuple[str, int, int]:
+               system: str, user: str,
+               reasoning_effort: str | None = None) -> tuple[str, int, int]:
     """
     Call Groq API. Returns (text, tokens_in, tokens_out).
     Raises ConnectionError on network failure, RuntimeError on 429.
@@ -91,17 +92,25 @@ def _call_groq(model_id: str, temperature: float, max_tokens: int,
         raise ImportError("Install groq: pip install groq")
 
     import os
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
     client = Groq(api_key=os.environ.get("GROQ_API_KEY", ""))
 
-    response = client.chat.completions.create(
-        model=model_id,
-        messages=[
+    kwargs: dict[str, Any] = {
+        "model": model_id,
+        "messages": [
             {"role": "system", "content": system},
             {"role": "user",   "content": user},
         ],
-        temperature=temperature,
-        max_tokens=max_tokens,
-    )
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    if reasoning_effort:
+        kwargs["reasoning_effort"] = reasoning_effort
+    response = client.chat.completions.create(**kwargs)
     text       = response.choices[0].message.content or ""
     tokens_in  = response.usage.prompt_tokens
     tokens_out = response.usage.completion_tokens
@@ -139,11 +148,12 @@ def ask_llm(
     if cache_dir is None:
         cache_dir = results_dir() / "llm_cache"
 
-    model_id    = model_cfg["model_id"]
-    temperature = float(model_cfg.get("temperature", 0))
-    max_tokens  = int(model_cfg.get("max_tokens", 200))
-    max_spend   = float(model_cfg.get("max_spend_usd", 3.0))
-    retries     = int(model_cfg.get("retries", 3))
+    model_id         = model_cfg["model_id"]
+    temperature      = float(model_cfg.get("temperature", 0))
+    max_tokens       = int(model_cfg.get("max_tokens", 200))
+    max_spend        = float(model_cfg.get("max_spend_usd", 3.0))
+    retries          = int(model_cfg.get("retries", 3))
+    reasoning_effort = model_cfg.get("reasoning_effort")
 
     key = _cache_key(model_id, temperature, max_tokens, system, user)
 
@@ -166,9 +176,15 @@ def ask_llm(
     last_exc: Exception | None = None
     for attempt in range(retries):
         try:
-            text, tokens_in, tokens_out = _call_groq(
-                model_id, temperature, max_tokens, system, user
-            )
+            if reasoning_effort:
+                text, tokens_in, tokens_out = _call_groq(
+                    model_id, temperature, max_tokens, system, user,
+                    reasoning_effort=reasoning_effort,
+                )
+            else:
+                text, tokens_in, tokens_out = _call_groq(
+                    model_id, temperature, max_tokens, system, user
+                )
             break
         except Exception as exc:
             err_str = str(exc).lower()
@@ -179,7 +195,16 @@ def ask_llm(
                 or "timeout" in err_str
             )
             if is_retryable and attempt < retries - 1:
+                import re
                 wait = 2 ** attempt
+                m = re.search(r"try again in\s+(?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", err_str)
+                if m:
+                    h = int(m.group(1) or 0)
+                    mins = int(m.group(2) or 0)
+                    secs = float(m.group(3) or 0)
+                    parsed_wait = h * 3600 + mins * 60 + secs + 1.0
+                    if parsed_wait <= 300:
+                        wait = max(wait, parsed_wait)
                 time.sleep(wait)
                 last_exc = exc
                 continue

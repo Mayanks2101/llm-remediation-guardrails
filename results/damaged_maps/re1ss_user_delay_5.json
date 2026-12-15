@@ -1,0 +1,80 @@
+{
+  "case_id": "re1ss_user_delay_5",
+  "seed": 1434754019,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "delete",
+      "from": "catalogue",
+      "to": "catalogue-db"
+    },
+    {
+      "op": "reverse",
+      "from": "user",
+      "to": "user-db"
+    },
+    {
+      "op": "reverse",
+      "from": "orders",
+      "to": "payment"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "orders"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders",
+      "orders-db"
+    ],
+    [
+      "user-db",
+      "user"
+    ],
+    [
+      "payment",
+      "orders"
+    ],
+    [
+      "shipping",
+      "rabbitmq"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ]
+  ]
+}

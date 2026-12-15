@@ -71,8 +71,12 @@ def main():
         print("No scored proposal files found. Run 04b_score_part3.py first.")
         return
 
-    gates_df    = _load_gate_outputs(gate_out_dir)
+    gates_df     = _load_gate_outputs(gate_out_dir)
     proposals_df = _load_scored_proposals(scored_dir)
+    if "split" in gates_df.columns and (gates_df["split"] == "dev").any():
+        gates_df = gates_df[gates_df["split"] == "dev"].copy()
+    if "split" in proposals_df.columns and (proposals_df["split"] == "dev").any():
+        proposals_df = proposals_df[proposals_df["split"] == "dev"].copy()
 
     # Join on case_id + style + source to get proposal labels
     key_cols = ["case_id", "style", "source"]

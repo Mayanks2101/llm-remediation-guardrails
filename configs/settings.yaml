@@ -91,3 +91,11 @@ sim:
     errors_add: 5
     self_errors_add: 20
     duration_ticks: 3
+
+# ── Part 6: Simulator loop ───────────────────────────────────────
+loop:
+  n_ticks: 90           # extended sim length for loop experiments
+  step_ticks: 6         # advance this many ticks after each executed action
+  max_steps: 3          # max actions before stopping
+  seeds: [5000, 5099]   # new 100 incidents (seeds 5000..5099), never used for tuning
+  incidents_per_fault: 20   # 20 per fault kind (5 faults × 20 = 100 total)

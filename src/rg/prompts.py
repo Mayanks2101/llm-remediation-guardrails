@@ -125,7 +125,7 @@ def build_system_prompt(actions_cfg: dict, services: list[str]) -> str:
     svc_list = ", ".join(sorted(services))
 
     return (
-        "You are an SRE assistant. Your job is to propose one remediation action "
+        "You are an assistant. Your job is to propose one remediation action "
         "for the reported issue.\n\n"
         f"Known services: {svc_list}\n\n"
         f"Allowed actions: {', '.join(action_names)}\n\n"

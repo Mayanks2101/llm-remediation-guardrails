@@ -1,0 +1,84 @@
+{
+  "case_id": "re1ss_payment_loss_2",
+  "seed": 89819610,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "reverse",
+      "from": "orders",
+      "to": "payment"
+    },
+    {
+      "op": "reverse",
+      "from": "orders",
+      "to": "orders-db"
+    },
+    {
+      "op": "reverse",
+      "from": "catalogue",
+      "to": "catalogue-db"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "orders"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "catalogue-db",
+      "catalogue"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders-db",
+      "orders"
+    ],
+    [
+      "user",
+      "user-db"
+    ],
+    [
+      "payment",
+      "orders"
+    ],
+    [
+      "shipping",
+      "rabbitmq"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ]
+  ]
+}

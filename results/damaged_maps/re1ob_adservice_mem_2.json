@@ -1,0 +1,88 @@
+{
+  "case_id": "re1ob_adservice_mem_2",
+  "seed": 248093051,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "reverse",
+      "from": "frontend",
+      "to": "adservice"
+    },
+    {
+      "op": "reverse",
+      "from": "checkoutservice",
+      "to": "emailservice"
+    },
+    {
+      "op": "add",
+      "from": "currencyservice",
+      "to": "shippingservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "currencyservice"
+    ],
+    [
+      "frontend",
+      "recommendationservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "adservice",
+      "frontend"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "currencyservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "checkoutservice",
+      "shippingservice"
+    ],
+    [
+      "currencyservice",
+      "shippingservice"
+    ],
+    [
+      "emailservice",
+      "checkoutservice"
+    ],
+    [
+      "recommendationservice",
+      "productcatalogservice"
+    ]
+  ]
+}

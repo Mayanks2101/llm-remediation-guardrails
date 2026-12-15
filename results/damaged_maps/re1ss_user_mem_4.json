@@ -1,0 +1,80 @@
+{
+  "case_id": "re1ss_user_mem_4",
+  "seed": 3463231037,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "reverse",
+      "from": "orders",
+      "to": "user"
+    },
+    {
+      "op": "delete",
+      "from": "front-end",
+      "to": "payment"
+    },
+    {
+      "op": "reverse",
+      "from": "orders",
+      "to": "orders-db"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "orders"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "catalogue",
+      "catalogue-db"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "payment"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders-db",
+      "orders"
+    ],
+    [
+      "user",
+      "user-db"
+    ],
+    [
+      "user",
+      "orders"
+    ],
+    [
+      "shipping",
+      "rabbitmq"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ]
+  ]
+}

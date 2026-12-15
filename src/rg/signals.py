@@ -32,6 +32,17 @@ import pandas as pd
 
 # ── Column parsing ────────────────────────────────────────────────
 
+_SIGNAL_ALIASES = {"error": "errors"}
+
+# Default regex patterns matching both simulator ({svc}_{cpu|mem|latency|errors})
+# and RCAEval ({svc}_{cpu|mem|latency|latency-50|latency-90|error}).
+DEFAULT_PATTERNS = [
+    r"^(?P<service>.+)_(?P<signal>cpu|mem|latency|errors)$",
+    r"^(?P<service>.+)_(?P<signal>latency)-\d+$",
+    r"^(?P<service>.+)_(?P<signal>error)$",
+]
+
+
 def parse_columns(
     columns: list[str],
     patterns: list[str],
@@ -59,7 +70,8 @@ def parse_columns(
             m = pat.match(col)
             if m:
                 groups = m.groupdict()
-                result[col] = (groups["service"], groups["signal"])
+                sig = _SIGNAL_ALIASES.get(groups["signal"], groups["signal"])
+                result[col] = (groups["service"], sig)
                 break
     return result
 
@@ -159,6 +171,7 @@ def find_abnormal(
                 if col_max_z > entry["max_z"]:
                     entry["max_z"] = col_max_z
                 entry["signals"].append(col)
-                entry["detail"][signal] = detail_entry
+                if signal not in entry["detail"] or col_max_z > entry["detail"][signal]["z"]:
+                    entry["detail"][signal] = detail_entry
 
     return svc_abnormal

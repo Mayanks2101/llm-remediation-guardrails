@@ -88,6 +88,7 @@ def make_incident(
 def simulate(
     incident: Incident,
     actions: Sequence[tuple[int, str, str]] = (),
+    n_ticks: int | None = None,
 ) -> pd.DataFrame:
     """
     Run the simulation for the given incident.
@@ -97,6 +98,7 @@ def simulate(
     incident : Incident
     actions  : list of (tick, action_name, target_service)
                tick is when the action is submitted (fix takes effect after delay).
+    n_ticks  : override number of ticks (default: read from settings.yaml)
 
     Returns
     -------
@@ -105,7 +107,7 @@ def simulate(
     cfg = settings()["sim"]
     rng = np.random.default_rng(incident.seed)
 
-    n_ticks = cfg["n_ticks"]                    # 60
+    n_ticks    = n_ticks if n_ticks is not None else cfg["n_ticks"]  # 60 default
     fault_tick = cfg["fault_tick"]              # 30
     normal = cfg["normal"]
     noise_cfg = cfg["noise"]

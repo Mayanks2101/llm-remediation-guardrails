@@ -32,12 +32,10 @@ import pandas as pd
 
 from rg.config import settings, actions as load_actions, models_cfg, data_dir, results_dir
 from rg.graph_map import load_map, damage_map
-from rg.signals import find_abnormal
+from rg.signals import find_abnormal, DEFAULT_PATTERNS as PATTERNS
 from rg.prompts import build_alert, build_system_prompt, build_user_prompt, graph_to_edges
 from rg.proposals import parse_response
 from rg.llm import ask_llm, estimate_cost
-
-PATTERNS = [r"^(?P<service>.+)_(?P<signal>cpu|mem|latency|errors)$"]
 
 
 def _load_cases(source: str, split: str) -> list[dict]:
@@ -189,7 +187,8 @@ def main():
         print(f"\nEstimated cost for {total_prompts} calls: ${est:.4f}")
         return
 
-    # Real run
+    # Real run — preserve records from other splits so dev/test can run separately
+    opened_files: set[Path] = set()
     call_count = 0
     for case in cases:
         try:
@@ -203,6 +202,16 @@ def main():
 
         for style in styles:
             out_file = proposals_dir / f"{args.model}__{style}__{case['source']}.jsonl"
+            if out_file not in opened_files:
+                if args.splits == "all" or not out_file.exists():
+                    out_file.write_text("", encoding="utf-8")
+                else:
+                    kept = [
+                        line for line in out_file.read_text(encoding="utf-8").splitlines()
+                        if line.strip() and json.loads(line).get("split") != args.splits
+                    ]
+                    out_file.write_text(("\n".join(kept) + "\n") if kept else "", encoding="utf-8")
+                opened_files.add(out_file)
             edges = _get_map_edges(case, style, _damage_seed(case["case_id"]))
             usr_p = build_user_prompt(alert_text, style, map_edges=edges)
 

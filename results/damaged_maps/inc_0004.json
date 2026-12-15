@@ -1,0 +1,42 @@
+{
+  "case_id": "inc_0004",
+  "seed": 938731961,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "catalog",
+      "to": "cart"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "catalog"
+    ],
+    [
+      "frontend",
+      "checkout"
+    ],
+    [
+      "catalog",
+      "db"
+    ],
+    [
+      "catalog",
+      "cart"
+    ],
+    [
+      "checkout",
+      "cart"
+    ],
+    [
+      "checkout",
+      "payment"
+    ],
+    [
+      "payment",
+      "db"
+    ]
+  ]
+}

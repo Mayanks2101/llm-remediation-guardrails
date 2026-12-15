@@ -1,0 +1,76 @@
+{
+  "case_id": "re1ss_user_loss_1",
+  "seed": 2901219864,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "delete",
+      "from": "shipping",
+      "to": "rabbitmq"
+    },
+    {
+      "op": "delete",
+      "from": "front-end",
+      "to": "orders"
+    },
+    {
+      "op": "reverse",
+      "from": "front-end",
+      "to": "carts"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "catalogue",
+      "catalogue-db"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "carts",
+      "front-end"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "payment"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders",
+      "orders-db"
+    ],
+    [
+      "user",
+      "user-db"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ]
+  ]
+}

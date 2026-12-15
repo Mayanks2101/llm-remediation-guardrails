@@ -1,0 +1,88 @@
+{
+  "case_id": "re1ss_carts_mem_3",
+  "seed": 1242590160,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "carts-db",
+      "to": "orders-db"
+    },
+    {
+      "op": "delete",
+      "from": "front-end",
+      "to": "orders"
+    },
+    {
+      "op": "add",
+      "from": "payment",
+      "to": "orders-db"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "catalogue",
+      "catalogue-db"
+    ],
+    [
+      "carts",
+      "carts-db"
+    ],
+    [
+      "carts-db",
+      "orders-db"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "payment"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders",
+      "orders-db"
+    ],
+    [
+      "user",
+      "user-db"
+    ],
+    [
+      "payment",
+      "orders-db"
+    ],
+    [
+      "shipping",
+      "rabbitmq"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ]
+  ]
+}

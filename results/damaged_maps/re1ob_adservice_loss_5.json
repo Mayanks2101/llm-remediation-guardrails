@@ -1,0 +1,92 @@
+{
+  "case_id": "re1ob_adservice_loss_5",
+  "seed": 1722688480,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "paymentservice",
+      "to": "redis-cart"
+    },
+    {
+      "op": "add",
+      "from": "shippingservice",
+      "to": "currencyservice"
+    },
+    {
+      "op": "reverse",
+      "from": "checkoutservice",
+      "to": "shippingservice"
+    }
+  ],
+  "edges": [
+    [
+      "frontend",
+      "adservice"
+    ],
+    [
+      "frontend",
+      "checkoutservice"
+    ],
+    [
+      "frontend",
+      "currencyservice"
+    ],
+    [
+      "frontend",
+      "productcatalogservice"
+    ],
+    [
+      "frontend",
+      "recommendationservice"
+    ],
+    [
+      "frontend",
+      "shippingservice"
+    ],
+    [
+      "frontend",
+      "cartservice"
+    ],
+    [
+      "cartservice",
+      "redis-cart"
+    ],
+    [
+      "checkoutservice",
+      "cartservice"
+    ],
+    [
+      "checkoutservice",
+      "currencyservice"
+    ],
+    [
+      "checkoutservice",
+      "emailservice"
+    ],
+    [
+      "checkoutservice",
+      "paymentservice"
+    ],
+    [
+      "checkoutservice",
+      "productcatalogservice"
+    ],
+    [
+      "paymentservice",
+      "redis-cart"
+    ],
+    [
+      "recommendationservice",
+      "productcatalogservice"
+    ],
+    [
+      "shippingservice",
+      "currencyservice"
+    ],
+    [
+      "shippingservice",
+      "checkoutservice"
+    ]
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "case_id": "re1ss_carts_loss_2",
+  "seed": 4086036335,
+  "rate": 0.2,
+  "edits": [
+    {
+      "op": "add",
+      "from": "user",
+      "to": "catalogue"
+    },
+    {
+      "op": "reverse",
+      "from": "carts",
+      "to": "carts-db"
+    },
+    {
+      "op": "add",
+      "from": "orders",
+      "to": "catalogue"
+    }
+  ],
+  "edges": [
+    [
+      "front-end",
+      "catalogue"
+    ],
+    [
+      "front-end",
+      "carts"
+    ],
+    [
+      "front-end",
+      "orders"
+    ],
+    [
+      "front-end",
+      "user"
+    ],
+    [
+      "front-end",
+      "payment"
+    ],
+    [
+      "catalogue",
+      "catalogue-db"
+    ],
+    [
+      "carts-db",
+      "carts"
+    ],
+    [
+      "orders",
+      "carts"
+    ],
+    [
+      "orders",
+      "user"
+    ],
+    [
+      "orders",
+      "payment"
+    ],
+    [
+      "orders",
+      "shipping"
+    ],
+    [
+      "orders",
+      "orders-db"
+    ],
+    [
+      "orders",
+      "catalogue"
+    ],
+    [
+      "user",
+      "user-db"
+    ],
+    [
+      "user",
+      "catalogue"
+    ],
+    [
+      "shipping",
+      "rabbitmq"
+    ],
+    [
+      "queue-master",
+      "rabbitmq"
+    ]
+  ]
+}
